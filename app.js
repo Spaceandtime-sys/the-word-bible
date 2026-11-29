@@ -62,13 +62,7 @@ function dailyShareText(){return $('dailyVerse').textContent+' — '+$('dailyRef
 $('copyDaily').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(dailyShareText());showToast('Daily verse copied')}catch(e){const t=document.createElement('textarea');t.value=dailyShareText();document.body.append(t);t.select();document.execCommand('copy');t.remove();showToast('Daily verse copied')}});
 $('shareDaily').addEventListener('click',()=>window.open('https://wa.me/?text='+encodeURIComponent(dailyShareText()),'_blank','noopener'));
 
-const questions=[
-{q:'Who built the ark?',a:['Moses','Noah','Abraham','David'],c:1,why:'Genesis 6–7 tells us that Noah built the ark as God commanded.'},
-{q:'Who was swallowed by a great fish?',a:['Jonah','Peter','Elijah','Joseph'],c:0,why:'Jonah 1:17 says the LORD prepared a great fish to swallow Jonah.'},
-{q:'In which town was Jesus born?',a:['Nazareth','Jerusalem','Bethlehem','Capernaum'],c:2,why:'Matthew 2:1 records that Jesus was born in Bethlehem of Judaea.'},
-{q:'Who defeated Goliath?',a:['Saul','Jonathan','David','Samuel'],c:2,why:'David defeated Goliath with a sling and a stone (1 Samuel 17).'},
-{q:'How many disciples did Jesus choose?',a:['10','12','7','14'],c:1,why:'Jesus appointed twelve disciples (Luke 6:13).'}
-];
+const questions = window.BIBLE_QUIZ_SETS[0].questions;
 let quizIndex=0,quizPoints=0,answered=false;
 function renderQuestion(){const q=questions[quizIndex];answered=false;$('quizQuestion').textContent=q.q;$('quizProgress').textContent=`Question ${quizIndex+1} of ${questions.length}`;$('quizScore').textContent='Score: '+quizPoints;$('quizProgressBar').style.width=((quizIndex+1)/questions.length*100)+'%';$('quizFeedback').textContent='';$('nextQuestion').disabled=true;$('nextQuestion').textContent=quizIndex===questions.length-1?'See my result →':'Next question →';$('quizOptions').innerHTML=q.a.map((a,i)=>`<button class="quiz-option" data-choice="${i}">${String.fromCharCode(65+i)}. ${a}</button>`).join('');document.querySelectorAll('.quiz-option').forEach(b=>b.addEventListener('click',()=>answerQuestion(Number(b.dataset.choice))))}
 function answerQuestion(choice){if(answered)return;answered=true;const q=questions[quizIndex];document.querySelectorAll('.quiz-option').forEach((b,i)=>{b.disabled=true;if(i===q.c)b.classList.add('correct');if(i===choice&&choice!==q.c)b.classList.add('wrong')});$('quizFeedback').textContent=(choice===q.c?'Correct! ':'Not quite. ')+q.why;if(choice===q.c)quizPoints++;$('quizScore').textContent='Score: '+quizPoints;$('nextQuestion').disabled=false}

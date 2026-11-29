@@ -90,6 +90,11 @@
     <label>Chapter<select id="chapterSelect"></select></label>
   </div>
   <button id="loadBtn" class="primary-btn">Open chapter <span>→</span></button>
+  <div class="offline-tools">
+    <button id="downloadKJVBtn" class="secondary-btn" type="button">↓ Download KJV for Offline Reading</button>
+    <div class="offline-progress-track"><div id="offlineProgressBar"></div></div>
+    <p id="offlineStatus" class="muted" aria-live="polite">Download the KJV once to read all 66 books without internet.</p>
+  </div>
   <div id="status" class="status">Choose a book and chapter to begin.</div>
   <div id="passage" class="passage"></div>
 </section>

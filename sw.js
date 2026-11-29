@@ -1,5 +1,5 @@
 
-const CACHE = 'the-word-v5-nature-400-versions';
+const CACHE = 'the-word-v6-offline-kjv';
 
 const ASSETS = [
   './',
@@ -8,6 +8,7 @@ const ASSETS = [
   './nature-update.css',
   './reading-menu.css',
   './app.js',
+  './nav-active.js',
   './reading-menu.js',
   './manifest.json',
   './icon.svg'

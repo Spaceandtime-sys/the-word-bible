@@ -88,3 +88,11 @@ body[data-reader-style='modern']{--reader-font:'DM Sans',sans-serif}body[data-re
   z-index: 0;
   pointer-events: none;
 }
+
+/* Offline Bible download controls */
+.offline-tools{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:16px;background:rgba(160,140,95,.07)}
+.secondary-btn{width:100%;border:1px solid #a58a57;background:transparent;color:var(--ink);border-radius:12px;padding:12px;font-weight:700;font-size:13px}
+.secondary-btn:disabled{opacity:.55}
+.offline-progress-track{height:7px;background:var(--line);border-radius:20px;overflow:hidden;margin-top:12px}
+#offlineProgressBar{height:100%;width:0;background:#b99a5c;border-radius:20px;transition:width .2s}
+.offline-tools p{margin:8px 0 0}

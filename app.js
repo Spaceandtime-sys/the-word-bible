@@ -13,16 +13,29 @@ let currentTranslation=localStorage.getItem('wordBibleVersion')||'kjv';
 if(!translations[currentTranslation])currentTranslation='kjv';
 versionSelect.value=currentTranslation;
 let currentVerses=[];
+
+// Offline KJV storage: one chapter per IndexedDB record.
+const OFFLINE_DB_NAME='the-word-offline-bible';
+const OFFLINE_STORE='kjv-chapters';
+const offlineBookCodes=['Gen','Exod','Lev','Num','Deut','Josh','Judg','Ruth','1Sam','2Sam','1Kgs','2Kgs','1Chr','2Chr','Ezra','Neh','Esth','Job','Ps','Prov','Eccl','Song','Isa','Jer','Lam','Ezek','Dan','Hos','Joel','Amos','Obad','Jonah','Mic','Nah','Hab','Zeph','Hag','Zech','Mal','Matt','Mark','Luke','John','Acts','Rom','1Cor','2Cor','Gal','Eph','Phil','Col','1Thess','2Thess','1Tim','2Tim','Titus','Phlm','Heb','Jas','1Pet','2Pet','1John','2John','3John','Jude','Rev'];
+function openOfflineDB(){return new Promise((resolve,reject)=>{const request=indexedDB.open(OFFLINE_DB_NAME,1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(OFFLINE_STORE))db.createObjectStore(OFFLINE_STORE,{keyPath:'id'});};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
+async function getOfflineChapter(book,chapter){const db=await openOfflineDB();return new Promise((resolve,reject)=>{const tx=db.transaction(OFFLINE_STORE,'readonly');const req=tx.objectStore(OFFLINE_STORE).get(book+'|'+chapter);req.onsuccess=()=>{resolve(req.result||null);db.close();};req.onerror=()=>{reject(req.error);db.close();};});}
+async function saveOfflineBook(bookData){const db=await openOfflineDB();return new Promise((resolve,reject)=>{const tx=db.transaction(OFFLINE_STORE,'readwrite');const store=tx.objectStore(OFFLINE_STORE);bookData.chapters.forEach(ch=>store.put({id:bookData.englishName+'|'+ch.chapter,book:bookData.englishName,chapter:ch.chapter,verses:ch.verses.map(v=>({verse:v.number,text:v.text}))}));tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{db.close();reject(tx.error);};});}
+async function downloadFullKJV(){const btn=$('downloadKJVBtn'),status=$('offlineStatus'),bar=$('offlineProgressBar');btn.disabled=true;bar.style.width='0%';try{const db=await openOfflineDB();db.close();for(let i=0;i<books.length;i++){const [bookName]=books[i];status.textContent=`Downloading ${bookName} (${i+1} of 66)…`;const response=await fetch('https://raw.githubusercontent.com/midvash/bible-data/main/versions/en/kjv/books/'+offlineBookCodes[i]+'.json');if(!response.ok)throw new Error('Could not download '+bookName);const data=await response.json();if(!data.chapters||!data.chapters.length)throw new Error('Invalid Bible data for '+bookName);data.englishName=bookName;await saveOfflineBook(data);bar.style.width=Math.round((i+1)/books.length*100)+'%';}localStorage.setItem('wordOfflineKJVReady','1');status.textContent='KJV downloaded successfully: all 66 books are ready offline.';showToast('KJV is ready for offline reading');}catch(error){status.textContent='Download stopped: '+error.message+'. Check your connection and try again; downloaded books are kept.';}finally{btn.disabled=false;}}
+$('downloadKJVBtn').addEventListener('click',downloadFullKJV);
 versionSelect.addEventListener('change',()=>{const v=versionSelect.value;if(!translations[v]){versionSelect.value=currentTranslation;showToast('Licensed text access is needed for that version');return;}currentTranslation=v;localStorage.setItem('wordBibleVersion',v);showToast('Version changed to '+translations[v].label);if(currentVerses.length)loadChapter()});
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function loadChapter(){
  const book=bookSelect.value,chapter=chapterSelect.value,t=translations[currentTranslation];
  $('status').textContent='Loading '+book+' '+chapter+' · '+t.label+'…';$('passage').innerHTML='';$('searchResults').innerHTML='';
  try{
-  const res=await fetch('https://bible-api.com/'+encodeURIComponent(book+' '+chapter)+'?translation='+encodeURIComponent(t.api));
-  if(!res.ok)throw new Error('Chapter unavailable');
-  const data=await res.json();if(data.error||!data.verses?.length)throw new Error('No text');
-  currentVerses=data.verses;$('status').textContent=data.reference+' · '+t.label;
+  let data=null;
+  if(currentTranslation==='kjv'){
+   try{const saved=await getOfflineChapter(book,Number(chapter));if(saved)data={reference:book+' '+chapter,verses:saved.verses};}catch(storageError){console.warn('Offline Bible storage unavailable',storageError);}
+  }
+  if(!data){const res=await fetch('https://bible-api.com/'+encodeURIComponent(book+' '+chapter)+'?translation='+encodeURIComponent(t.api));if(!res.ok)throw new Error('Chapter unavailable');data=await res.json();}
+  if(data.error||!data.verses?.length)throw new Error('No text');
+  currentVerses=data.verses;$('status').textContent=data.reference+' · '+t.label+(currentTranslation==='kjv'&&localStorage.getItem('wordOfflineKJVReady')==='1'?' · Offline-ready':'');
   $('passage').innerHTML=currentVerses.map(v=>`<div class="verse"><sup>${v.verse}</sup>${escapeHtml(v.text.trim())}<span class="verse-actions"><button class="save-one" data-verse="${v.verse}">♡ Save</button></span></div>`).join('');
   document.querySelectorAll('.save-one').forEach(b=>b.addEventListener('click',()=>saveVerse(b.dataset.verse)));
  }catch(e){$('status').textContent='This chapter/version could not be loaded. Check your connection or choose another available version.';}
